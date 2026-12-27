@@ -13,7 +13,7 @@ export const IdSchema = z
   .string()
   .min(1)
   .max(48)
-  .regex(/^[A-Za-z0-9_-]+$/, 'Use only letters, numbers, \"_\" and \"-\".');
+  .regex(/^[A-Za-z0-9_-]+$/, 'Use only letters, numbers, "_" and "-".');
 
 export const EasingNameSchema = z.enum(['linear', 'easeIn', 'easeOut', 'easeInOut', 'hold']);
 export const CubicBezierEasingSchema = z
@@ -30,7 +30,7 @@ export const CubicBezierEasingSchema = z
 export const EasingSchema = z.union([EasingNameSchema, CubicBezierEasingSchema]);
 
 const COLOR_RE =
-  /^(#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(?:rgb|rgba|hsl|hsla)\\([0-9.,%/ \\t+-]+\\)|[a-zA-Z]{3,20}|linear-gradient\\([#0-9a-zA-Z.,%() \\t+-]+\\))$/;
+  /^(#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(?:rgb|rgba|hsl|hsla)\([0-9.,%/ \t+-]+\)|[a-zA-Z]{3,20}|linear-gradient\([#0-9a-zA-Z.,%() \t+-]+\))$/;
 
 export const ColorSchema = z
   .string()
@@ -145,7 +145,7 @@ export const LayerSchema = LayerObjectSchema.superRefine((layer, ctx) => {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['effects', i, 'id'],
-        message: `Duplicate effect id \"${fx.id}\".`,
+        message: `Duplicate effect id "${fx.id}".`,
       });
     }
     seen.add(fx.id);

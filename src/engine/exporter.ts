@@ -659,7 +659,7 @@ export async function exportProject(
   const onProgress = options.onProgress ?? (() => undefined);
   const width = even(options.width ?? EXPORT_WIDTH);
   const height = even(options.height ?? EXPORT_HEIGHT);
-  const videoBitrate = options.videoBitrate ?? (fps === 60 ? 12_000_000 : 6_000_000);
+  const videoBitrate = options.videoBitrate ?? (fps === 60 ? 12_000_000 : 8_000_000);
   const audioBitrate = options.audioBitrate ?? 128_000;
   const warnings: string[] = [];
   const notes: string[] = [];

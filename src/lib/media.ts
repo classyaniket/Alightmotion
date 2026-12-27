@@ -126,7 +126,7 @@ export class AssetManager implements RenderMedia {
         }
         entry.objectUrl = objectUrl;
         url = objectUrl;
-      } else if (/^https?:\\/\\//i.test(entry.srcKey)) {
+      } else if (/^https?:\/\//i.test(entry.srcKey)) {
         entry.el.crossOrigin = 'anonymous';
       }
 
@@ -246,7 +246,7 @@ export class AssetManager implements RenderMedia {
       const blob = await this.fetchAssetBlob(srcKey);
       if (!blob) throw new Error('Audio file is missing from local storage.');
       data = await blob.arrayBuffer();
-    } else if (/^(https?:\\/\\/|\\/)/i.test(srcKey)) {
+    } else if (/^(https?:\/\/|\/)/i.test(srcKey)) {
       const response = await fetch(srcKey, { mode: srcKey.startsWith('/') ? 'same-origin' : 'cors' });
       if (!response.ok) throw new Error(`Audio download failed (${response.status}).`);
       data = await response.arrayBuffer();

@@ -44,8 +44,8 @@ use the same code.
 
 Every layer has a shared transform (x, y, scale, scaleX, scaleY, rotation, opacity,
 anchor), timing (start, end, locked, visible), type fields, `keyframes` and `effects`.
-Keyframes are stored on the layer by target: `\"x\"`, `\"rotation\"`,
-`\"effect.<effectId>.<param>\"`, etc. Each keyframe is `{time, value, easing}`.
+Keyframes are stored on the layer by target: `"x"`, `"rotation"`,
+`"effect.<effectId>.<param>"`, etc. Each keyframe is `{time, value, easing}`.
 
 ### Render order at time t
 
@@ -71,11 +71,11 @@ Keyframes are stored on the layer by target: `\"x\"`, `\"rotation\"`,
 - Edit tab: transform + timing + type fields, keyframe diamond, copy/paste keys, easing
   editor at the playhead.
 - Media tab: import video (100 MB limit), image, audio; add text, shape, solid; waveform
-  and \"Find beats\" for audio.
+  and "Find beats" for audio.
 - FX tab: effect picker filtered for the layer type, param controls, keyframe buttons,
   preset cards (apply with one tap).
 - Export tab: 1080x1920 at 30 or 60 fps, MP4/WebM auto path, progress, download/share,
-  project JSON download/import, \"Copy for Claude\".
+  project JSON download/import, "Copy for Claude".
 - Autosave to IndexedDB with rounded thumbnails.
 
 ## 4. MCP
@@ -106,7 +106,7 @@ Keyframes are stored on the layer by target: `\"x\"`, `\"rotation\"`,
 
 - 9:16 portrait only; 1080x1920 export.
 - No keyframed color or string values (numbers, anchor arrays and easing hold only).
-- No true 3D camera; \"3D Shake\" layers 2D shake, rotation and zoom.
+- No true 3D camera; "3D Shake" layers 2D shake, rotation and zoom.
 - Local media in `asset:` refs stays on the device; exported JSON and links do not
   carry the file bytes. Remote media URLs must allow CORS for export.
 - Video decode is per-frame seeking on export (accurate but not real-time fast).

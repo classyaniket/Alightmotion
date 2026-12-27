@@ -65,9 +65,9 @@ export function parseColor(input: string | undefined | null): Rgba | null {
     }
     return null;
   }
-  const rgb = s.match(/^rgba?\\(([^)]+)\\)$/);
+  const rgb = s.match(/^rgba?\(([^)]+)\)$/);
   if (rgb) {
-    const parts = rgb[1].split(/[,\\s/]+/).filter(Boolean).map(Number);
+    const parts = rgb[1].split(/[,\s/]+/).filter(Boolean).map(Number);
     if (parts.length >= 3 && parts.slice(0, 4).every((n) => Number.isFinite(n))) {
       return {
         r: clamp(parts[0], 0, 255),
@@ -78,9 +78,9 @@ export function parseColor(input: string | undefined | null): Rgba | null {
     }
     return null;
   }
-  const hsl = s.match(/^hsla?\\(([^)]+)\\)$/);
+  const hsl = s.match(/^hsla?\(([^)]+)\)$/);
   if (hsl) {
-    const raw = hsl[1].replace(/\\//g, ' ').split(/[,\\s]+/).filter(Boolean);
+    const raw = hsl[1].replace(/\//g, ' ').split(/[,\s]+/).filter(Boolean);
     const h = ((Number(raw[0]) % 360) + 360) % 360 / 360;
     const sat = clamp(parseFloat(raw[1]) / 100, 0, 1);
     const l = clamp(parseFloat(raw[2]) / 100, 0, 1);
@@ -129,7 +129,7 @@ export function mixRgb(
 }
 
 export function isGradient(input: string): boolean {
-  return /^\\s*(linear|radial)-gradient\\(/i.test(input);
+  return /^\s*(linear|radial)-gradient\(/i.test(input);
 }
 
 function splitTopLevel(input: string): string[] {
@@ -151,7 +151,7 @@ function splitTopLevel(input: string): string[] {
 }
 
 function parseStop(raw: string, fallbackPosition?: number, defaultPosition = 0): { color: string; position?: number } | null {
-  const match = raw.trim().match(/^((?:rgba?|hsla?)\\([^)]*\\)|#[0-9a-fA-F]{3,8}|[a-zA-Z]+)(?:\\s+([0-9.]+)%|\\s+([0-9.]+))?$/);
+  const match = raw.trim().match(/^((?:rgba?|hsla?)\([^)]*\)|#[0-9a-fA-F]{3,8}|[a-zA-Z]+)(?:\s+([0-9.]+)%|\s+([0-9.]+))?$/);
   if (!match) return null;
   const color = match[1];
   let position: number | undefined = fallbackPosition ?? defaultPosition;
@@ -167,7 +167,7 @@ export interface GradientSpec {
 
 /** Parse `linear-gradient(135deg, #111, #222 60%, rgba(...))`. Radial gradients are not supported. */
 export function parseLinearGradient(input: string): GradientSpec | null {
-  const match = input.trim().match(/^linear-gradient\\((.*)\\)$/i);
+  const match = input.trim().match(/^linear-gradient\((.*)\)$/i);
   if (!match) return null;
   const parts = splitTopLevel(match[1]);
   if (parts.length < 2) return null;
@@ -177,7 +177,7 @@ export function parseLinearGradient(input: string): GradientSpec | null {
   if (angleMatch) {
     angleDeg = Number(angleMatch[1]);
     stopStart = 1;
-  } else if (/^to\\s+/i.test(parts[0])) {
+  } else if (/^to\s+/i.test(parts[0])) {
     const dir = parts[0].toLowerCase();
     angleDeg = dir.includes('right') && dir.includes('bottom') ? 135 : dir.includes('left') && dir.includes('bottom') ? 225 : dir.includes('right') ? 90 : dir.includes('left') ? 270 : 180;
     stopStart = 1;

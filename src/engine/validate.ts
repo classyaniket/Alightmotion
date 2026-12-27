@@ -112,16 +112,16 @@ export function validateProject(input: unknown): ValidationResult {
   project.timeline.forEach((layer, li) => {
     const lp = `timeline.${li}`;
     if (layer.end > duration + 1e-6) {
-      errors.push({ path: `${lp}.end`, message: `Layer \"${layer.name}\" ends at ${layer.end}s, past the project end (${duration}s).` });
+      errors.push({ path: `${lp}.end`, message: `Layer "${layer.name}" ends at ${layer.end}s, past the project end (${duration}s).` });
     }
     if ((layer.type === 'video' || layer.type === 'image' || layer.type === 'audio') && !layer.src) {
-      warnings.push({ path: `${lp}.src`, message: `Layer \"${layer.name}\" has no media yet. Pick a file on the phone before export.` });
+      warnings.push({ path: `${lp}.src`, message: `Layer "${layer.name}" has no media yet. Pick a file on the phone before export.` });
     }
-    if (layer.src && !/^(asset:[A-Za-z0-9-]+|https?:\\/\\/|\\/)/.test(layer.src)) {
+    if (layer.src && !/^(asset:[A-Za-z0-9-]+|https?:\/\/|\/)/.test(layer.src)) {
       errors.push({ path: `${lp}.src`, message: 'src must start with asset:, http://, https://, or /.' });
     }
     if (layer.type === 'text' && !(layer.text ?? '').trim()) {
-      warnings.push({ path: `${lp}.text`, message: `Text layer \"${layer.name}\" is empty.` });
+      warnings.push({ path: `${lp}.text`, message: `Text layer "${layer.name}" is empty.` });
     }
 
     layer.effects.forEach((fx, fi) => {
@@ -130,17 +130,17 @@ export function validateProject(input: unknown): ValidationResult {
       if (!def) {
         errors.push({
           path: `${fp}.name`,
-          message: `Unknown effect \"${fx.name}\". Use describe_capabilities for the list.`,
+          message: `Unknown effect "${fx.name}". Use describe_capabilities for the list.`,
         });
         return;
       }
       if (!effectSupportsLayer(def, layer.type)) {
-        errors.push({ path: `${fp}.name`, message: `Effect \"${fx.name}\" does not work on ${layer.type} layers.` });
+        errors.push({ path: `${fp}.name`, message: `Effect "${fx.name}" does not work on ${layer.type} layers.` });
       }
       const paramKeys = new Set(def.params.map((p) => p.key));
       for (const key of Object.keys(fx.params)) {
         if (!paramKeys.has(key)) {
-          errors.push({ path: `${fp}.params.${key}`, message: `Unknown param \"${key}\" for effect \"${fx.name}\".` });
+          errors.push({ path: `${fp}.params.${key}`, message: `Unknown param "${key}" for effect "${fx.name}".` });
         }
       }
       for (const param of def.params) {
@@ -151,7 +151,7 @@ export function validateProject(input: unknown): ValidationResult {
         const list = layer.keyframes[target];
         if (!list) continue;
         if (list.length > 0 && !param.keyframable) {
-          errors.push({ path: `${lp}.keyframes.${target}`, message: `Param \"${param.key}\" of effect \"${fx.name}\" cannot be keyframed.` });
+          errors.push({ path: `${lp}.keyframes.${target}`, message: `Param "${param.key}" of effect "${fx.name}" cannot be keyframed.` });
         }
         list.forEach((kf, ki) => {
           const kp = `${lp}.keyframes.${target}.${ki}`;
@@ -167,18 +167,18 @@ export function validateProject(input: unknown): ValidationResult {
       if (eff) {
         const fx = layer.effects.find((e) => e.id === eff.effectId);
         if (!fx) {
-          errors.push({ path: kp, message: `Keyframes point to missing effect \"${eff.effectId}\".` });
+          errors.push({ path: kp, message: `Keyframes point to missing effect "${eff.effectId}".` });
           continue;
         }
         const def = EFFECT_MAP[fx.name];
         if (def && !def.params.some((p) => p.key === eff.param)) {
-          errors.push({ path: kp, message: `Effect \"${fx.name}\" has no param \"${eff.param}\".` });
+          errors.push({ path: kp, message: `Effect "${fx.name}" has no param "${eff.param}".` });
         }
       } else {
         if (!isLayerPropKeyframeable(layer.type, target)) {
           errors.push({
             path: kp,
-            message: `\"${target}\" is not a keyframable property for ${layer.type} layers.`,
+            message: `"${target}" is not a keyframable property for ${layer.type} layers.`,
           });
           continue;
         }
@@ -209,10 +209,10 @@ export function validateProject(input: unknown): ValidationResult {
       if (list.length > 0) {
         const wasSorted = list.every((kf, i) => i === 0 || kf.time >= list[i - 1].time - 1e-9);
         list.sort((a, b) => a.time - b.time);
-        if (!wasSorted) warnings.push({ path: kp, message: `Keyframes for \"${target}\" were sorted by time.` });
+        if (!wasSorted) warnings.push({ path: kp, message: `Keyframes for "${target}" were sorted by time.` });
         for (let i = 1; i < list.length; i += 1) {
           if (Math.abs(list[i].time - list[i - 1].time) <= 0.001) {
-            warnings.push({ path: kp, message: `Two keyframes for \"${target}\" share a time near ${list[i].time.toFixed(2)}s.` });
+            warnings.push({ path: kp, message: `Two keyframes for "${target}" share a time near ${list[i].time.toFixed(2)}s.` });
           }
         }
       }

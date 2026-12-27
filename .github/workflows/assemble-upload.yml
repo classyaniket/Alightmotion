@@ -1,0 +1,43 @@
+name: Assemble chunked upload
+
+on:
+  push:
+    paths:
+      - '.upload/**'
+
+permissions:
+  contents: write
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join chunks into real files
+        run: |
+          python3 - <<'PY'
+          import base64, json, os, pathlib
+          m = pathlib.Path('.upload/manifest.json')
+          if not m.exists():
+              print('no manifest yet')
+              raise SystemExit(0)
+          data = json.loads(m.read_text())
+          for item in data['files']:
+              raw = b''
+              for c in item['chunks']:
+                  raw += base64.b64decode(pathlib.Path(c).read_text())
+              p = pathlib.Path(item['path'])
+              p.parent.mkdir(parents=True, exist_ok=True)
+              p.write_bytes(raw)
+              print('wrote', item['path'], len(raw), 'bytes')
+              assert len(raw) == item['size'], 'size mismatch for ' + item['path']
+          PY
+      - name: Commit real files and clean up parts
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          rm -rf .upload
+          git add -A
+          if git diff --cached --quiet; then echo 'nothing to commit'; exit 0; fi
+          git commit -m 'Add remaining editor files from chunked upload'
+          git push

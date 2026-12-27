@@ -597,6 +597,7 @@ export function createKineMcpServer(origin: string): McpServer {
             `The link is ${url.length} characters. Some chat apps cut long links around 7000 characters. If it breaks, remove unused layers/effects, shorten the project, or send the project JSON file instead.`,
           );
         }
+
         return jsonResult({
           ok: true,
           url,
@@ -626,7 +627,30 @@ export function createKineMcpServer(origin: string): McpServer {
     },
     async ({ format }) => {
       const chosen = format ?? 'auto';
-      return textResult(`# Export your Kine edit on the phone\n\n1. Open the Kine link from Claude in **Chrome on Android**. The project loads straight into the editor. Nothing is saved on a server.\n2. If the preview says **Pick a video** or **Pick a photo**, tap the **Media** tab and tap the button again to choose a file from your phone. Use one clip under 100 MB.\n3. Check the preview: tap **Play**, drag the timeline, and edit layers in **Edit**, **Media** and **FX**.\n4. Optional: add music in **Media**, then tap **Find beats** on the audio layer. The beat markers show on the timeline.\n5. Tap the **Export** tab. Keep size at **1080x1920**. Pick **30 fps** (smaller file) or **60 fps** (smoother).\n6. Keep format on **Auto** (recommended) for ${chosen === 'auto' ? 'MP4 first, WebM fallback' : chosen === 'mp4' ? 'MP4 (WebCodecs). Use Auto if MP4 is not supported' : 'WebM (browser recorder)'}. Auto uses MP4 with sound when the phone supports AAC, and WebM with sound when it does not.\n7. Tap **Render video** and keep Chrome open on this tab. The progress bar shows frame count. Do not lock the screen.\n8. When it finishes, tap **Share or save** to send the file to Gallery, Files, WhatsApp or Drive. If sharing is not offered, tap **Download**.\n9. The file is named after the project, with .mp4 or .webm at the end. It also stays in the Export tab until you close or reload the page.\n\n## If Render is slow or fails\n- 60 fps at 1080x1920 is about twice the work of 30 fps. Use 30 fps first.\n- A 15 second clip with many pixel effects (glitch, mirror, ripple, chroma key, echo) can take several minutes on a phone. Wait for the progress bar.\n- MP4 needs WebCodecs H.264. If it is not available, Auto switches to WebM. Share the result as WebM, or play it in Chrome.\n- Missing media shows as a dashed placeholder. Pick the file again before export.\n- Remote media URLs must allow CORS, or the canvas export fails. Phone files do not have this problem.\n- If the MP4 has no sound, this browser has no AAC encoder. Use **Auto** or **WebM** to keep music.\n\n## What the export contains\n- Video: ${format === 'webm' ? 'WebM' : 'MP4 when supported, otherwise WebM'} at 1080x1920, 30 or 60 fps.\n- Sound: music layers with volume, fade in, fade out, trim start, and one constant speed effect. Keyframed speed/speed ramp on audio is ignored in export.\n- Local media stays on this phone. Imported project JSON files do not carry video, image or audio bytes.`);
+      return textResult(`# Export your Kine edit on the phone
+
+1. Open the Kine link from Claude in **Chrome on Android**. The project loads straight into the editor. Nothing is saved on a server.
+2. If the preview says **Pick a video** or **Pick a photo**, tap the **Media** tab and tap the button again to choose a file from your phone. Use one clip under 100 MB.
+3. Check the preview: tap **Play**, drag the timeline, and edit layers in **Edit**, **Media** and **FX**.
+4. Optional: add music in **Media**, then tap **Find beats** on the audio layer. The beat markers show on the timeline.
+5. Tap the **Export** tab. Keep size at **1080x1920**. Pick **30 fps** (smaller file) or **60 fps** (smoother).
+6. Keep format on **Auto** (recommended) for ${chosen === 'auto' ? 'MP4 first, WebM fallback' : chosen === 'mp4' ? 'MP4 (WebCodecs). Use Auto if MP4 is not supported' : 'WebM (browser recorder)'}. Auto uses MP4 with sound when the phone supports AAC, and WebM with sound when it does not.
+7. Tap **Render video** and keep Chrome open on this tab. The progress bar shows frame count. Do not lock the screen.
+8. When it finishes, tap **Share or save** to send the file to Gallery, Files, WhatsApp or Drive. If sharing is not offered, tap **Download**.
+9. The file is named after the project, with .mp4 or .webm at the end. It also stays in the Export tab until you close or reload the page.
+
+## If Render is slow or fails
+- 60 fps at 1080x1920 is about twice the work of 30 fps. Use 30 fps first.
+- A 15 second clip with many pixel effects (glitch, mirror, ripple, chroma key, echo) can take several minutes on a phone. Wait for the progress bar.
+- MP4 needs WebCodecs H.264. If it is not available, Auto switches to WebM. Share the result as WebM, or play it in Chrome.
+- Missing media shows as a dashed placeholder. Pick the file again before export.
+- Remote media URLs must allow CORS, or the canvas export fails. Phone files do not have this problem.
+- If the MP4 has no sound, this browser has no AAC encoder. Use **Auto** or **WebM** to keep music.
+
+## What the export contains
+- Video: ${format === 'webm' ? 'WebM' : 'MP4 when supported, otherwise WebM'} at 1080x1920, 30 or 60 fps.
+- Sound: music layers with volume, fade in, fade out, trim start, and one constant speed effect. Keyframed speed/speed ramp on audio is ignored in export.
+- Local media stays on this phone. Imported project JSON files do not carry video, image or audio bytes.`);
     },
   );
 

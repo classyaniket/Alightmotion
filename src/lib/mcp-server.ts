@@ -597,7 +597,6 @@ export function createKineMcpServer(origin: string): McpServer {
             `The link is ${url.length} characters. Some chat apps cut long links around 7000 characters. If it breaks, remove unused layers/effects, shorten the project, or send the project JSON file instead.`,
           );
         }
-
         return jsonResult({
           ok: true,
           url,

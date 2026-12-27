@@ -346,7 +346,7 @@ with default value and range.
 - **shake_3d** = 3D shake [Transition] on visual layers :: fake 3D camera shake: position shake, rotation shake and a zoom punch at both edges. It is a 2D effect. Options: `strength` (18, 0–100), `angle` (2.5, 0–20), `zoom` (0.12, 0–1).
 - **flash_cut** = Flash cut [Transition] overlay :: adds a new full-frame solid layer on top that fades out fast. Needs no selected layer. Options: `color` (color, #ffffff), `hold` (0.32, 0.08–1.5 s).
 - **shake_transition** = Shake transition [Transition] on visual layers :: camera shake burst at the start and end of the clip. Options: `strength` (26, 0–120), `speed` (12, 1–30).
-- **rgb_glitch_hit** = RGB glitch hit [Glitch] on visual layers :: RGB split and band glitch burst on the clip edges. Good for beat hits. Options: `strength` (0.85, 0–1), `rgb` (18, 0–80), `edge` (0.28, 0.08–1).
+- **rgb_glitch_hit** = RGB glitch hit [Glitch] on visual layers :: RGB split and band glitch burst on the clip edges. Good for beat hits. Options: `strength` (0.85, 0–1), `rgb` (18, 0–80), `edge` (0.35, 0.08–1).
 - **pop_title** = Anime pop title [Text] on text layers only :: pops the text in with overshoot, then adds a light bounce. Options: `overshoot` (1.9, 0–5), `bounce` (8, 0–60).
 
 Text animations also have short names for `add_text_animation` and plans:

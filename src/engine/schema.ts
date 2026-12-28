@@ -69,10 +69,63 @@ export const EffectSchema = z
 
 const UnitNumber = (min: number, max: number) => z.number().finite().min(min).max(max);
 
-export const LayerTypeSchema = z.enum(['video', 'image', 'text', 'shape', 'solid', 'audio']);
-export const ShapeKindSchema = z.enum(['rect', 'circle', 'triangle', 'star', 'line']);
+export const LayerTypeSchema = z.enum(['video', 'image', 'text', 'shape', 'solid', 'audio', 'adjustment']);
+export const ShapeKindSchema = z.enum(['rect', 'circle', 'triangle', 'star', 'line', 'heart', 'hexagon', 'arrow', 'ring', 'plus']);
 export const FitSchema = z.enum(['cover', 'contain', 'stretch']);
 export const AlignSchema = z.enum(['left', 'center', 'right']);
+export const BlendModeSchema = z.enum([
+  'normal',
+  'multiply',
+  'screen',
+  'overlay',
+  'darken',
+  'lighten',
+  'color-dodge',
+  'color-burn',
+  'hard-light',
+  'soft-light',
+  'difference',
+  'exclusion',
+  'hue',
+  'saturation',
+  'color',
+  'luminosity',
+]);
+export const MaskKindSchema = z.enum(['none', 'linear', 'radial', 'rectangle']);
+
+export const GradientStopSchema = z
+  .object({
+    offset: z.number().finite().min(0).max(1),
+    color: ColorSchema,
+  })
+  .strict();
+
+export const GradientSchema = z
+  .object({
+    angle: UnitNumber(0, 360).default(0),
+    stops: z.array(GradientStopSchema).min(2).max(6).default([
+      { offset: 0, color: '#ff6b9d' },
+      { offset: 1, color: '#7c5cff' },
+    ]),
+  })
+  .strict();
+
+export const MaskSchema = z
+  .object({
+    kind: MaskKindSchema.default('none'),
+    // Mask center, relative to the layer's own box, in 0..1 of width/height.
+    cx: UnitNumber(0, 1).default(0.5),
+    cy: UnitNumber(0, 1).default(0.5),
+    // Mask size, relative to the layer's own box.
+    size: UnitNumber(0.05, 1).default(0.7),
+    // Linear mask angle in degrees.
+    angle: UnitNumber(0, 360).default(0),
+    // Edge feather, 0..0.5 of the mask radius.
+    feather: UnitNumber(0, 0.5).default(0.08),
+    // Invert the mask.
+    invert: z.boolean().default(false),
+  })
+  .strict();
 
 const LayerObjectSchema = z
   .object({

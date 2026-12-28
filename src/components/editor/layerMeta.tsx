@@ -10,6 +10,7 @@ export const LAYER_TYPE_LABEL: Record<LayerType, string> = {
   shape: 'Shape',
   solid: 'Solid',
   audio: 'Audio',
+  adjustment: 'Adjustment',
 };
 
 export const LAYER_TYPE_COLOR: Record<LayerType, string> = {
@@ -19,6 +20,7 @@ export const LAYER_TYPE_COLOR: Record<LayerType, string> = {
   shape: 'var(--pink)',
   solid: 'var(--amber)',
   audio: 'var(--mint)',
+  adjustment: 'var(--blue)',
 };
 
 export function LayerTypeIcon({ type, size = 16 }: { type: LayerType; size?: number }) {
@@ -27,6 +29,7 @@ export function LayerTypeIcon({ type, size = 16 }: { type: LayerType; size?: num
   if (type === 'text') return <Type size={size} aria-hidden />;
   if (type === 'shape') return <Shapes size={size} aria-hidden />;
   if (type === 'solid') return <Square size={size} aria-hidden />;
+  if (type === 'adjustment') return <Square size={size} aria-hidden />;
   return <Music size={size} aria-hidden />;
 }
 

@@ -75,6 +75,7 @@ const ID_PREFIX: Record<LayerType, string> = {
   shape: 'shp',
   solid: 'sld',
   audio: 'aud',
+  adjustment: 'adj',
 };
 
 function uniqueLayerId(project: Project, prefix: string): string {
@@ -112,6 +113,8 @@ function typeDefaults(type: LayerType): Record<string, unknown> {
       return { fit: TYPE_DEFAULTS.media.fit };
     case 'audio':
       return { ...TYPE_DEFAULTS.audio, fadeIn: 0.2, fadeOut: 0.2 };
+    case 'adjustment':
+      return { blendMode: 'normal' as const };
   }
 }
 
@@ -143,6 +146,7 @@ export function createLayer(project: Project, input: CreateLayerInput): Layer {
     shape: 'Shape',
     solid: 'Solid',
     audio: 'Audio',
+    adjustment: 'Adjustment',
   };
   const base: Record<string, unknown> = {
     ...typeDefaults(type),

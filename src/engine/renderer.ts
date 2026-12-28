@@ -12,13 +12,70 @@ import {
 import { layerAnchorAt, layerNumberAt } from './keyframes';
 import {
   PIXEL_EFFECT_NAMES,
+  bloom,
+  blockGlitch,
+  bulge,
+  chromatic,
   chromaKey,
+  chromaWave,
+  colorBalance,
+  colorOverlay,
+  cool,
+  datamosh,
+  digitalNoise,
+  digitalSlice,
+  displacement,
+  dreamBlur,
+  duotone,
+  edgeGlow,
+  exposure,
+  fisheye,
+  filmGrain,
+  fractal,
+  frost,
+  gamma,
   glitch,
+  grayscale,
+  highlightTone,
+  invert,
+  lens,
+  lensFlare,
+  lightLeak,
+  lightRays,
   mirror,
+  mosaic,
+  noiseDistort,
+  neonGlow,
+  pixelGlitch,
+  pixelSort,
+  pixelWave,
   pixelate,
+  pinch,
+  posterize,
+  radialGrad,
+  rgbGlitch,
   rgbSplit,
+  rgbShift,
   ripple,
+  scanGlitch,
+  scanlines,
+  sepia,
+  shadowTone,
+  signalLoss,
+  sliceGlitch,
+  softLight,
+  spiral,
+  swirl,
+  sparkle,
+  tear,
+  tint,
+  turbulence,
   vignette,
+  warp,
+  wave,
+  waveGlitch,
+  warm,
+  bitCrush,
   type PixelCtx,
 } from './pixels';
 import { TYPE_DEFAULTS } from './registry';
@@ -67,6 +124,12 @@ interface DrawState {
   mediaTime: number;
   effects: EvaluatedEffect[];
   echo: EchoParams[];
+  opacityFade: number;
+}
+
+/** Local time offset by a phase, for oscillation effects. */
+function state_localTime(time: number, speed: number): number {
+  return time * speed * TAU;
 }
 
 interface TextBox {
@@ -109,6 +172,56 @@ function popInfo(state: DrawState): { skip: boolean; scale: number; alpha: numbe
   const c3 = c1 + 1;
   const eased = 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2);
   return { skip: false, scale: 0.25 + 0.75 * eased, alpha: clamp(p / 0.35, 0, 1) };
+}
+
+/** Compute text in/out animation state from enabled text effects. */
+function textAnimState(state: DrawState): { skip: boolean; scale: number; alpha: number; offsetX: number; offsetY: number } {
+  let result = { skip: false, scale: 1, alpha: 1, offsetX: 0, offsetY: 0 };
+
+  // Fade in/out.
+  const fade = state.effects.find((e) => e.enabled && e.name === 'text_fade');
+  if (fade) {
+    const dur = Math.max(0.01, fxNumber(fade, 'duration', 0.5));
+    const elapsed = state.localTime;
+    // Fade in at start, fade out at end (assume ~2s layer for fade out).
+    const fin = clamp(elapsed / dur, 0, 1);
+    const fout = clamp((2 - elapsed) / dur, 0, 1);
+    result.alpha *= Math.min(fin, fout);
+  }
+
+  // Slide in.
+  const slide = state.effects.find((e) => e.enabled && e.name === 'text_slide');
+  if (slide) {
+    const dur = Math.max(0.01, fxNumber(slide, 'duration', 0.5));
+    const elapsed = state.localTime;
+    const p = clamp(elapsed / dur, 0, 1);
+    const ease = 1 - Math.pow(1 - p, 3);
+    const dist = fxNumber(slide, 'distance', 100);
+    const from = fxString(slide, 'from', 'left');
+    if (from === 'left') result.offsetX = dist * (1 - ease);
+    else if (from === 'right') result.offsetX = -dist * (1 - ease);
+    else if (from === 'top') result.offsetY = dist * (1 - ease);
+    else if (from === 'bottom') result.offsetY = -dist * (1 - ease);
+  }
+
+  // Zoom in.
+  const zoom = state.effects.find((e) => e.enabled && e.name === 'text_zoom');
+  if (zoom) {
+    const dur = Math.max(0.01, fxNumber(zoom, 'duration', 0.5));
+    const elapsed = state.localTime;
+    const p = clamp(elapsed / dur, 0, 1);
+    const ease = 1 - Math.pow(1 - p, 3);
+    result.scale *= fxNumber(zoom, 'from', 0.2) + (1 - fxNumber(zoom, 'from', 0.2)) * ease;
+    result.alpha *= ease;
+  }
+
+  // Pop in overrides scale/alpha if present.
+  const pop = popInfo(state);
+  if (pop.skip) return { skip: true, scale: 0, alpha: 0, offsetX: 0, offsetY: 0 };
+  result.scale *= pop.scale;
+  result.alpha *= pop.alpha;
+
+  return result;
 }
 
 function waitForEvent(target: EventTarget, events: string[], timeoutMs: number): Promise<boolean> {
@@ -197,6 +310,7 @@ export class Renderer {
     let shakeX = 0;
     let shakeY = 0;
     let rotShake = 0;
+    let opacityFade = 1;
     const echo: EchoParams[] = [];
     for (const fx of effects) {
       if (!fx.enabled) continue;
@@ -220,6 +334,82 @@ export class Renderer {
           offsetX: fxNumber(fx, 'offsetX', 0),
           offsetY: fxNumber(fx, 'offsetY', 0),
         });
+      } else if (fx.name === 'pulse') {
+        // Scale pulse: oscillates scale around 1.
+        const amount = fxNumber(fx, 'amount', 0.15);
+        const speed = fxNumber(fx, 'speed', 2);
+        zoom *= 1 + amount * Math.sin(state_localTime(time, speed));
+      } else if (fx.name === 'wobble') {
+        // Rotation wobble.
+        const angle = fxNumber(fx, 'angle', 4);
+        const speed = fxNumber(fx, 'speed', 3);
+        rotShake += angle * Math.sin(state_localTime(time, speed));
+      } else if (fx.name === 'drift') {
+        // Slow directional drift.
+        const distance = fxNumber(fx, 'distance', 40);
+        const speed = fxNumber(fx, 'speed', 0.5);
+        const angle = (fxNumber(fx, 'angle', 0) * Math.PI) / 180;
+        const t = (Math.sin(state_localTime(time, speed)) + 1) / 2;
+        shakeX += Math.cos(angle) * distance * (t - 0.5) * 2;
+        shakeY += Math.sin(angle) * distance * (t - 0.5) * 2;
+      } else if (fx.name === 'float') {
+        // Gentle vertical floating.
+        const amplitude = fxNumber(fx, 'amplitude', 20);
+        const speed = fxNumber(fx, 'speed', 1.5);
+        shakeY += amplitude * Math.sin(state_localTime(time, speed));
+      } else if (fx.name === 'sway') {
+        // Gentle side-to-side sway.
+        const amplitude = fxNumber(fx, 'amplitude', 25);
+        const speed = fxNumber(fx, 'speed', 1.2);
+        shakeX += amplitude * Math.sin(state_localTime(time, speed));
+      } else if (fx.name === 'bounce') {
+        // Bouncing motion.
+        const amplitude = fxNumber(fx, 'amplitude', 40);
+        const speed = fxNumber(fx, 'speed', 2);
+        shakeY -= Math.abs(Math.sin(state_localTime(time, speed))) * amplitude;
+      } else if (fx.name === 'zoom_pulse') {
+        // Beat-style zoom pulse with decay.
+        const amount = fxNumber(fx, 'amount', 0.2);
+        const speed = fxNumber(fx, 'speed', 3);
+        zoom *= 1 + amount * (Math.sin(state_localTime(time, speed)) * 0.5 + 0.5);
+      } else if (fx.name === 'rotate_spin') {
+        // Continuous rotation.
+        const speed = fxNumber(fx, 'speed', 30);
+        const direction = fxNumber(fx, 'direction', 1) > 0 ? 1 : -1;
+        rotShake += (time * speed * direction * DEG);
+      } else if (fx.name === 'scale_bounce') {
+        // Springy scale bounce.
+        const amount = fxNumber(fx, 'amount', 0.2);
+        const speed = fxNumber(fx, 'speed', 4);
+        const t = state_localTime(time, speed);
+        zoom *= 1 + amount * Math.abs(Math.sin(t)) * Math.cos(t * 2);
+      } else if (fx.name === 'slide_in') {
+        // Slide in from a direction based on local time.
+        const distance = fxNumber(fx, 'distance', 500);
+        const speed = fxNumber(fx, 'speed', 2);
+        const from = fxString(fx, 'from', 'left');
+        const t = 1 - clamp(state_localTime(time, speed), 0, 1);
+        const ease = 1 - Math.pow(1 - t, 3);
+        if (from === 'left') shakeX += distance * (1 - ease);
+        else if (from === 'right') shakeX -= distance * (1 - ease);
+        else if (from === 'top') shakeY += distance * (1 - ease);
+        else if (from === 'bottom') shakeY -= distance * (1 - ease);
+      } else if (fx.name === 'fade_in') {
+        // Opacity fade in at the start of the layer.
+        const dur = fxNumber(fx, 'duration', 1);
+        const local = Math.max(0, time - layer.start);
+        opacityFade *= clamp(local / dur, 0, 1);
+      } else if (fx.name === 'fade_out') {
+        // Opacity fade out at the end of the layer.
+        const dur = fxNumber(fx, 'duration', 1);
+        const local = Math.max(0, time - layer.start);
+        const layerDur = Math.max(0.001, layer.end - layer.start);
+        opacityFade *= clamp((layerDur - local) / dur, 0, 1);
+      } else if (fx.name === 'pulse_opacity') {
+        // Opacity pulse.
+        const amount = fxNumber(fx, 'amount', 0.3);
+        const speed = fxNumber(fx, 'speed', 2);
+        opacityFade *= 1 - amount * (Math.sin(state_localTime(time, speed)) * 0.5 + 0.5);
       }
     }
     return {
@@ -239,6 +429,7 @@ export class Renderer {
       mediaTime: mediaTimeAt(layer, time - layer.start),
       effects,
       echo,
+      opacityFade: clamp(opacityFade, 0, 1),
     };
   }
 
@@ -308,7 +499,7 @@ export class Renderer {
 
     this.mainCtx.save();
     this.mainCtx.setTransform(1, 0, 0, 1, 0, 0);
-    this.mainCtx.globalAlpha = state.opacity;
+    this.mainCtx.globalAlpha = state.opacity * state.opacityFade;
     this.mainCtx.globalCompositeOperation = 'source-over';
     this.mainCtx.filter = 'none';
     this.mainCtx.drawImage(this.layerCanvas, 0, 0);
@@ -414,13 +605,17 @@ export class Renderer {
     const size = this.contentSize(project, layer, state, textBox);
     let extraScale = 1;
     let alphaMul = 1;
+    let textOffsetX = 0;
+    let textOffsetY = 0;
     if (layer.type === 'text') {
-      const pop = popInfo(state);
-      if (pop.skip) return;
-      extraScale = pop.scale;
-      alphaMul = pop.alpha;
+      const anim = textAnimState(state);
+      if (anim.skip) return;
+      extraScale = anim.scale;
+      alphaMul = anim.alpha;
+      textOffsetX = anim.offsetX;
+      textOffsetY = anim.offsetY;
     }
-    this.beginTransform(ctx, state, size.w, size.h, offsetX, offsetY, extraScale);
+    this.beginTransform(ctx, state, size.w, size.h, offsetX + textOffsetX, offsetY + textOffsetY, extraScale);
     ctx.globalAlpha = clamp(alpha * alphaMul, 0, 1);
 
     if (layer.type === 'solid') {
@@ -728,6 +923,275 @@ export class Renderer {
             color: parseColor(fxString(fx, 'color', '#00ff00')) ?? { r: 0, g: 255, b: 0, a: 1 },
             tolerance: fxNumber(fx, 'tolerance', 0.28),
             softness: fxNumber(fx, 'softness', 0.12),
+          });
+        } else if (name === 'film_grain') {
+          filmGrain(image.data, pixelCtx, { amount: fxNumber(fx, 'amount', 0.4), seed: fxNumber(fx, 'seed', 1) });
+        } else if (name === 'light_leak') {
+          lightLeak(image.data, pixelCtx, {
+            color: parseColor(fxString(fx, 'color', '#ff7a1a')) ?? { r: 255, g: 122, b: 26, a: 1 },
+            intensity: fxNumber(fx, 'intensity', 0.5),
+            seed: fxNumber(fx, 'seed', 1),
+            speed: fxNumber(fx, 'speed', 1),
+          });
+        } else if (name === 'bloom') {
+          bloom(image.data, pixelCtx, {
+            threshold: fxNumber(fx, 'threshold', 0.6),
+            radius: fxNumber(fx, 'radius', 30),
+            intensity: fxNumber(fx, 'intensity', 1),
+          });
+        } else if (name === 'radial_grad') {
+          radialGrad(image.data, pixelCtx, {
+            color: parseColor(fxString(fx, 'color', '#3b6bff')) ?? { r: 59, g: 107, b: 255, a: 1 },
+            inner: fxNumber(fx, 'inner', 0),
+            outer: fxNumber(fx, 'outer', 0.8),
+            intensity: fxNumber(fx, 'intensity', 0.5),
+          });
+        } else if (name === 'duotone') {
+          duotone(image.data, pixelCtx, {
+            color1: parseColor(fxString(fx, 'color1', '#1a1a2e')) ?? { r: 26, g: 26, b: 46, a: 1 },
+            color2: parseColor(fxString(fx, 'color2', '#ff6b9d')) ?? { r: 255, g: 107, b: 157, a: 1 },
+          });
+        } else if (name === 'posterize') {
+          posterize(image.data, pixelCtx, { levels: fxNumber(fx, 'levels', 5) });
+        } else if (name === 'color_balance') {
+          colorBalance(image.data, pixelCtx, {
+            red: fxNumber(fx, 'red', 1),
+            green: fxNumber(fx, 'green', 1),
+            blue: fxNumber(fx, 'blue', 1),
+          });
+        } else if (name === 'shadow_tone') {
+          shadowTone(image.data, pixelCtx, {
+            color: parseColor(fxString(fx, 'color', '#1a1aff')) ?? { r: 26, g: 26, b: 255, a: 1 },
+            amount: fxNumber(fx, 'amount', 0.5),
+          });
+        } else if (name === 'highlight_tone') {
+          highlightTone(image.data, pixelCtx, {
+            color: parseColor(fxString(fx, 'color', '#fff2a8')) ?? { r: 255, g: 242, b: 168, a: 1 },
+            amount: fxNumber(fx, 'amount', 0.5),
+          });
+        } else if (name === 'warm') {
+          warm(image.data, pixelCtx, { amount: fxNumber(fx, 'amount', 0.5) });
+        } else if (name === 'cool') {
+          cool(image.data, pixelCtx, { amount: fxNumber(fx, 'amount', 0.5) });
+        } else if (name === 'tint') {
+          tint(image.data, pixelCtx, {
+            color: parseColor(fxString(fx, 'color', '#00ffff')) ?? { r: 0, g: 255, b: 255, a: 1 },
+            amount: fxNumber(fx, 'amount', 0.4),
+          });
+        } else if (name === 'exposure') {
+          exposure(image.data, pixelCtx, { amount: fxNumber(fx, 'amount', 0.3) });
+        } else if (name === 'gamma') {
+          gamma(image.data, pixelCtx, { amount: fxNumber(fx, 'amount', 1.2) });
+        } else if (name === 'scanlines') {
+          scanlines(image.data, pixelCtx, {
+            intensity: fxNumber(fx, 'intensity', 0.5),
+            thickness: fxNumber(fx, 'thickness', 4),
+            speed: fxNumber(fx, 'speed', 0.5),
+          });
+        } else if (name === 'block_glitch') {
+          blockGlitch(image.data, pixelCtx, {
+            intensity: fxNumber(fx, 'intensity', 0.5),
+            blockSize: fxNumber(fx, 'blockSize', 30),
+            seed: fxNumber(fx, 'seed', 1),
+            speed: fxNumber(fx, 'speed', 7),
+          });
+        } else if (name === 'wave_glitch') {
+          waveGlitch(image.data, pixelCtx, {
+            intensity: fxNumber(fx, 'intensity', 0.5),
+            amplitude: fxNumber(fx, 'amplitude', 20),
+            frequency: fxNumber(fx, 'frequency', 5),
+            speed: fxNumber(fx, 'speed', 6),
+          });
+        } else if (name === 'pixel_glitch') {
+          pixelGlitch(image.data, pixelCtx, {
+            intensity: fxNumber(fx, 'intensity', 0.4),
+            seed: fxNumber(fx, 'seed', 1),
+            speed: fxNumber(fx, 'speed', 10),
+          });
+        } else if (name === 'rgb_shift') {
+          rgbShift(image.data, pixelCtx, { amount: fxNumber(fx, 'amount', 12), angle: fxNumber(fx, 'angle', 0) });
+        } else if (name === 'digital_noise') {
+          digitalNoise(image.data, pixelCtx, { intensity: fxNumber(fx, 'intensity', 0.3), seed: fxNumber(fx, 'seed', 1) });
+        } else if (name === 'tear') {
+          tear(image.data, pixelCtx, {
+            intensity: fxNumber(fx, 'intensity', 0.5),
+            seed: fxNumber(fx, 'seed', 1),
+            speed: fxNumber(fx, 'speed', 7),
+          });
+        } else if (name === 'chromatic') {
+          chromatic(image.data, pixelCtx, { amount: fxNumber(fx, 'amount', 8) });
+        } else if (name === 'datamosh') {
+          datamosh(image.data, pixelCtx, {
+            intensity: fxNumber(fx, 'intensity', 0.5),
+            seed: fxNumber(fx, 'seed', 1),
+            speed: fxNumber(fx, 'speed', 5),
+          });
+        } else if (name === 'signal_loss') {
+          signalLoss(image.data, pixelCtx, { intensity: fxNumber(fx, 'intensity', 0.4), seed: fxNumber(fx, 'seed', 1) });
+        } else if (name === 'swirl') {
+          swirl(image.data, pixelCtx, {
+            angle: fxNumber(fx, 'angle', 180),
+            radius: fxNumber(fx, 'radius', 0.7),
+            cx: fxNumber(fx, 'cx', 0.5),
+            cy: fxNumber(fx, 'cy', 0.5),
+          });
+        } else if (name === 'wave') {
+          wave(image.data, pixelCtx, {
+            amplitude: fxNumber(fx, 'amplitude', 20),
+            frequency: fxNumber(fx, 'frequency', 5),
+            speed: fxNumber(fx, 'speed', 4),
+          });
+        } else if (name === 'bulge') {
+          bulge(image.data, pixelCtx, {
+            radius: fxNumber(fx, 'radius', 0.6),
+            strength: fxNumber(fx, 'strength', 0.5),
+            cx: fxNumber(fx, 'cx', 0.5),
+            cy: fxNumber(fx, 'cy', 0.5),
+          });
+        } else if (name === 'pinch') {
+          pinch(image.data, pixelCtx, {
+            radius: fxNumber(fx, 'radius', 0.6),
+            strength: fxNumber(fx, 'strength', 0.5),
+            cx: fxNumber(fx, 'cx', 0.5),
+            cy: fxNumber(fx, 'cy', 0.5),
+          });
+        } else if (name === 'fisheye') {
+          fisheye(image.data, pixelCtx, { strength: fxNumber(fx, 'strength', 0.5) });
+        } else if (name === 'displacement') {
+          displacement(image.data, pixelCtx, {
+            intensity: fxNumber(fx, 'intensity', 0.5),
+            seed: fxNumber(fx, 'seed', 1),
+            scale: fxNumber(fx, 'scale', 8),
+          });
+        } else if (name === 'mosaic') {
+          mosaic(image.data, pixelCtx, { size: fxNumber(fx, 'size', 30) });
+        } else if (name === 'pixel_sort') {
+          pixelSort(image.data, pixelCtx, {
+            intensity: fxNumber(fx, 'intensity', 0.5),
+            direction: fxNumber(fx, 'direction', 0),
+          });
+        } else if (name === 'noise_distort') {
+          noiseDistort(image.data, pixelCtx, {
+            amplitude: fxNumber(fx, 'amplitude', 20),
+            seed: fxNumber(fx, 'seed', 1),
+          });
+        } else if (name === 'turbulence') {
+          turbulence(image.data, pixelCtx, {
+            amplitude: fxNumber(fx, 'amplitude', 20),
+            frequency: fxNumber(fx, 'frequency', 8),
+            seed: fxNumber(fx, 'seed', 1),
+          });
+        } else if (name === 'fractal') {
+          fractal(image.data, pixelCtx, {
+            amplitude: fxNumber(fx, 'amplitude', 20),
+            seed: fxNumber(fx, 'seed', 1),
+          });
+        } else if (name === 'lens') {
+          lens(image.data, pixelCtx, { strength: fxNumber(fx, 'strength', 0.5) });
+        } else if (name === 'warp') {
+          warp(image.data, pixelCtx, {
+            amplitude: fxNumber(fx, 'amplitude', 20),
+            frequency: fxNumber(fx, 'frequency', 5),
+            speed: fxNumber(fx, 'speed', 3),
+          });
+        } else if (name === 'slice_glitch') {
+          sliceGlitch(image.data, pixelCtx, {
+            intensity: fxNumber(fx, 'intensity', 0.5),
+            count: fxNumber(fx, 'count', 5),
+            seed: fxNumber(fx, 'seed', 1),
+            speed: fxNumber(fx, 'speed', 7),
+          });
+        } else if (name === 'bit_crush') {
+          bitCrush(image.data, pixelCtx, { bits: fxNumber(fx, 'bits', 4), intensity: fxNumber(fx, 'intensity', 0.8) });
+        } else if (name === 'chroma_wave') {
+          chromaWave(image.data, pixelCtx, {
+            amplitude: fxNumber(fx, 'amplitude', 15),
+            frequency: fxNumber(fx, 'frequency', 5),
+            speed: fxNumber(fx, 'speed', 4),
+          });
+        } else if (name === 'invert') {
+          invert(image.data, pixelCtx, { amount: fxNumber(fx, 'amount', 1) });
+        } else if (name === 'sepia') {
+          sepia(image.data, pixelCtx, { amount: fxNumber(fx, 'amount', 1) });
+        } else if (name === 'grayscale') {
+          grayscale(image.data, pixelCtx, { amount: fxNumber(fx, 'amount', 1) });
+        } else if (name === 'edge_glow') {
+          edgeGlow(image.data, pixelCtx, {
+            color: parseColor(fxString(fx, 'color', '#65f7ff')) ?? { r: 101, g: 247, b: 255, a: 1 },
+            intensity: fxNumber(fx, 'intensity', 0.7),
+            threshold: fxNumber(fx, 'threshold', 40),
+          });
+        } else if (name === 'dream_blur') {
+          dreamBlur(image.data, pixelCtx, {
+            amount: fxNumber(fx, 'amount', 0.6),
+            tint: parseColor(fxString(fx, 'tint', '#ff8fc7')) ?? { r: 255, g: 143, b: 199, a: 1 },
+          });
+        } else if (name === 'light_rays') {
+          lightRays(image.data, pixelCtx, {
+            color: parseColor(fxString(fx, 'color', '#fff2a8')) ?? { r: 255, g: 242, b: 168, a: 1 },
+            intensity: fxNumber(fx, 'intensity', 0.5),
+            angle: fxNumber(fx, 'angle', 0),
+            softness: fxNumber(fx, 'softness', 0.8),
+          });
+        } else if (name === 'sparkle') {
+          sparkle(image.data, pixelCtx, {
+            color: parseColor(fxString(fx, 'color', '#ffffff')) ?? { r: 255, g: 255, b: 255, a: 1 },
+            intensity: fxNumber(fx, 'intensity', 0.7),
+            count: fxNumber(fx, 'count', 15),
+            seed: fxNumber(fx, 'seed', 1),
+          });
+        } else if (name === 'lens_flare') {
+          lensFlare(image.data, pixelCtx, {
+            color: parseColor(fxString(fx, 'color', '#a8d8ff')) ?? { r: 168, g: 216, b: 255, a: 1 },
+            intensity: fxNumber(fx, 'intensity', 0.6),
+            offset: fxNumber(fx, 'offset', 0.4),
+          });
+        } else if (name === 'frost') {
+          frost(image.data, pixelCtx, { amount: fxNumber(fx, 'amount', 0.5), seed: fxNumber(fx, 'seed', 1) });
+        } else if (name === 'rgb_glitch') {
+          rgbGlitch(image.data, pixelCtx, {
+            amount: fxNumber(fx, 'amount', 10),
+            intensity: fxNumber(fx, 'intensity', 0.5),
+            seed: fxNumber(fx, 'seed', 1),
+            speed: fxNumber(fx, 'speed', 7),
+          });
+        } else if (name === 'digital_slice') {
+          digitalSlice(image.data, pixelCtx, {
+            intensity: fxNumber(fx, 'intensity', 0.5),
+            count: fxNumber(fx, 'count', 6),
+            seed: fxNumber(fx, 'seed', 1),
+          });
+        } else if (name === 'scan_glitch') {
+          scanGlitch(image.data, pixelCtx, {
+            intensity: fxNumber(fx, 'intensity', 0.5),
+            speed: fxNumber(fx, 'speed', 5),
+            seed: fxNumber(fx, 'seed', 1),
+          });
+        } else if (name === 'pixel_wave') {
+          pixelWave(image.data, pixelCtx, {
+            amplitude: fxNumber(fx, 'amplitude', 20),
+            frequency: fxNumber(fx, 'frequency', 5),
+            speed: fxNumber(fx, 'speed', 4),
+            blockSize: fxNumber(fx, 'blockSize', 12),
+          });
+        } else if (name === 'spiral') {
+          spiral(image.data, pixelCtx, { angle: fxNumber(fx, 'angle', 270), radius: fxNumber(fx, 'radius', 0.8) });
+        } else if (name === 'neon_glow') {
+          neonGlow(image.data, pixelCtx, {
+            color: parseColor(fxString(fx, 'color', '#65f7ff')) ?? { r: 101, g: 247, b: 255, a: 1 },
+            intensity: fxNumber(fx, 'intensity', 1.5),
+            threshold: fxNumber(fx, 'threshold', 0.5),
+          });
+        } else if (name === 'color_overlay') {
+          colorOverlay(image.data, pixelCtx, {
+            color: parseColor(fxString(fx, 'color', '#ff3366')) ?? { r: 255, g: 51, b: 102, a: 1 },
+            amount: fxNumber(fx, 'amount', 0.5),
+            blend: fxNumber(fx, 'blend', 0.5),
+          });
+        } else if (name === 'soft_light') {
+          softLight(image.data, pixelCtx, {
+            color: parseColor(fxString(fx, 'color', '#ffd86b')) ?? { r: 255, g: 216, b: 107, a: 1 },
+            amount: fxNumber(fx, 'amount', 0.5),
           });
         }
         continue;

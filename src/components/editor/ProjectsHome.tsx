@@ -19,6 +19,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createDemoProject } from '@/engine/demo';
 import { createProject } from '@/engine/operations';
 import type { Project } from '@/engine/schema';
+import { aspectRatioLabel } from '@/engine/registry';
 import { validateProject } from '@/engine/validate';
 import { downloadText, relativeTime, sanitizeFilename, shortDuration } from '@/lib/client-utils';
 import {
@@ -193,7 +194,7 @@ export function ProjectsHome() {
           <p className="home-tagline">Motion edits on your phone. Free.</p>
         </div>
         <span className="chip chip-lime">
-          <Sparkles size={12} /> 9:16
+          <Sparkles size={12} /> All layouts
         </span>
       </header>
 
@@ -293,6 +294,7 @@ export function ProjectsHome() {
                     </span>
                     <span>{countEffects(p)} effects</span>
                     <span>{p.canvas.fps} fps</span>
+                    <span>{aspectRatioLabel(p.canvas.width, p.canvas.height)}</span>
                     {needsMedia ? <span className="chip chip-warn">Needs phone file</span> : null}
                   </div>
                   <div className="project-actions">

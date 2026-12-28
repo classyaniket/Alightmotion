@@ -720,9 +720,8 @@ a {
 
 .preview-shell.is-fullscreen .preview-canvas-wrap {
   width: auto;
-  height: min(calc(100dvh - 150px), calc((100vw - 24px) * 16 / 9));
-  max-width: 100%;
-  aspect-ratio: 9 / 16;
+  height: min(calc(100dvh - 150px), 80vh);
+  max-width: calc(100vw - 24px);
 }
 
 .preview-canvas {
@@ -1653,6 +1652,72 @@ a {
 
 .nested-fold .fold {
   background: rgba(255, 255, 255, 0.03);
+}
+
+/* ------------------------------------------------------------ aspect grid */
+
+.aspect-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 10px;
+}
+
+.aspect-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 8px 10px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.aspect-card:active {
+  background: var(--card-2);
+}
+
+.aspect-card.is-active {
+  border-color: var(--lime);
+  background: rgba(214, 255, 75, 0.12);
+}
+
+.aspect-thumb {
+  display: block;
+  background: linear-gradient(135deg, rgba(214, 255, 75, 0.5), rgba(214, 255, 75, 0.18));
+  border-radius: 5px;
+  border: 1px solid rgba(214, 255, 75, 0.4);
+  flex: none;
+}
+
+/* Thumb shapes follow the chosen ratio. */
+.aspect-thumb.ratio-916 { width: 22px; height: 39px; }
+.aspect-thumb.ratio-11 { width: 33px; height: 33px; }
+.aspect-thumb.ratio-169 { width: 40px; height: 22px; }
+.aspect-thumb.ratio-32 { width: 33px; height: 22px; }
+.aspect-thumb.ratio-23 { width: 22px; height: 33px; }
+.aspect-thumb.ratio-43 { width: 36px; height: 27px; }
+.aspect-thumb.ratio-34 { width: 27px; height: 36px; }
+.aspect-thumb.ratio-219 { width: 44px; height: 19px; }
+.aspect-thumb.ratio-2351 { width: 44px; height: 18px; }
+.aspect-thumb.ratio-45 { width: 28px; height: 35px; }
+.aspect-thumb.ratio-54 { width: 35px; height: 28px; }
+.aspect-thumb.ratio-920 { width: 20px; height: 45px; }
+
+.aspect-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.aspect-ratio {
+  font-size: 10px;
+  color: var(--muted);
+  font-weight: 600;
 }
 
 /* ------------------------------------------------------------- prop rows */

@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { layerAnchorAt, layerNumberAt } from '@/engine/keyframes';
-import { FONT_OPTIONS, FONT_WEIGHT_OPTIONS, LIMITS, TYPE_DEFAULTS } from '@/engine/registry';
+import { ASPECT_RATIO_PRESETS, aspectRatioLabel, FONT_OPTIONS, FONT_WEIGHT_OPTIONS, LIMITS, TYPE_DEFAULTS } from '@/engine/registry';
 import { MIN_LAYER_DURATION, type Layer, type ShapeKind } from '@/engine/schema';
 import { clamp } from '@/engine/utils';
 import { useEditor, type LayerAction } from './EditorContext';
@@ -49,6 +49,37 @@ function ActionButton({
       {children}
       <span>{label}</span>
     </button>
+  );
+}
+
+function AspectRatioFold() {
+  const ed = useEditor();
+  const { project } = ed;
+  const currentLabel = aspectRatioLabel(project.canvas.width, project.canvas.height);
+
+  return (
+    <Fold title="Layout" subtitle={`Currently ${currentLabel} · ${project.canvas.width}×${project.canvas.height}`} defaultOpen>
+      <div className="aspect-grid">
+        {ASPECT_RATIO_PRESETS.map((preset) => {
+          const active = project.canvas.width === preset.width && project.canvas.height === preset.height;
+          return (
+            <button
+              key={preset.id}
+              type="button"
+              className={`aspect-card ${active ? 'is-active' : ''}`}
+              onClick={() => ed.onSetCanvasAspect(preset.id)}
+              aria-pressed={active}
+              title={`${preset.ratio} · ${preset.width}×${preset.height}`}
+            >
+              <span className={`aspect-thumb ratio-${preset.ratio.replace(/[^a-z0-9]/gi, '')}`} aria-hidden="true" />
+              <span className="aspect-label">{preset.label}</span>
+              <span className="aspect-ratio">{preset.ratio}</span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="panel-note">Change the layout anytime. Layers and effects move with the new canvas.</p>
+    </Fold>
   );
 }
 
@@ -114,16 +145,19 @@ export function EditPanel() {
 
   if (!layer || !selectedLayerId) {
     return (
-      <div className="panel-empty">
-        <div className="panel-empty-icon">
-          <Scissors size={22} />
-        </div>
-        <h3>No layer selected</h3>
-        <p>Tap a layer name in the timeline, or add media, text or shapes in the Media tab.</p>
-        <div className="panel-empty-actions">
-          <button type="button" className="btn btn-soft" onClick={() => ed.setTab('media')}>
-            Open Media
-          </button>
+      <div className="panel-stack">
+        <AspectRatioFold />
+        <div className="panel-empty">
+          <div className="panel-empty-icon">
+            <Scissors size={22} />
+          </div>
+          <h3>No layer selected</h3>
+          <p>Tap a layer name in the timeline, or add media, text or shapes in the Media tab.</p>
+          <div className="panel-empty-actions">
+            <button type="button" className="btn btn-soft" onClick={() => ed.setTab('media')}>
+              Open Media
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -155,6 +189,7 @@ export function EditPanel() {
 
   return (
     <div className="panel-stack">
+      <AspectRatioFold />
       <div className="layer-head">
         <div className="layer-head-icon" style={{ color: 'var(--lime)' }}>
           <LayerTypeIcon type={layer.type} size={18} />

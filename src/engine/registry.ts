@@ -1329,11 +1329,68 @@ export const LIMITS = {
   maxImageMb: 25,
   maxAudioMb: 50,
   maxLinkedUrlLength: 7000,
-  canvas: '9:16 portrait only (for example 1080x1920)',
-  export: '1080x1920 at 30 or 60 fps. MP4 via WebCodecs + mp4-muxer; WebM via MediaRecorder fallback.',
+  canvas: 'Any aspect ratio. Pick from the Aspect Ratio menu in Edit.',
+  export: 'Exports at the project canvas resolution. MP4 via WebCodecs + mp4-muxer; WebM via MediaRecorder fallback.',
   remotes: 'Local media uses asset:<id> refs and stays on the phone. Remote http(s) media must allow CORS for export.',
   link: 'Links are compressed JSON, not encrypted. Anyone with the link can read the project. The MCP server stores nothing.',
 };
+
+export interface AspectRatioPreset {
+  id: string;
+  label: string;
+  ratio: string;
+  width: number;
+  height: number;
+}
+
+/** Common layout presets. The renderer, exporter and preview all use these dimensions. */
+export const ASPECT_RATIO_PRESETS: AspectRatioPreset[] = [
+  { id: 'vertical', label: 'Vertical', ratio: '9:16', width: 1080, height: 1920 },
+  { id: 'square', label: 'Square', ratio: '1:1', width: 1080, height: 1080 },
+  { id: 'landscape', label: 'Landscape', ratio: '16:9', width: 1920, height: 1080 },
+  { id: 'photo_landscape', label: 'Photo landscape', ratio: '3:2', width: 1800, height: 1200 },
+  { id: 'photo_portrait', label: 'Photo portrait', ratio: '2:3', width: 1200, height: 1800 },
+  { id: 'classic_photo', label: '4:3 photo', ratio: '4:3', width: 1440, height: 1080 },
+  { id: 'classic_photo_portrait', label: '3:4 photo', ratio: '3:4', width: 1080, height: 1440 },
+  { id: 'cinema', label: 'Cinematic 21:9', ratio: '21:9', width: 2160, height: 914 },
+  { id: 'widescreen', label: '2.35:1 wide', ratio: '2.35:1', width: 2160, height: 919 },
+  { id: 'social_portrait', label: 'Social portrait', ratio: '4:5', width: 1080, height: 1350 },
+  { id: 'social_landscape', label: 'Social landscape', ratio: '5:4', width: 1500, height: 1200 },
+  { id: 'tall_vertical', label: 'Tall vertical', ratio: '9:20', width: 1080, height: 2400 },
+];
+
+export function findAspectRatioPreset(id: string): AspectRatioPreset | undefined {
+  return ASPECT_RATIO_PRESETS.find((p) => p.id === id);
+}
+
+export function aspectRatioLabel(width: number, height: number): string {
+  if (!width || !height) return 'Custom';
+  const gcdVal = (a: number, b: number): number => (b === 0 ? a : gcdVal(b, a % b));
+  const g = gcdVal(Math.round(width), Math.round(height));
+  const rw = Math.round(width / g);
+  const rh = Math.round(height / g);
+  // Show decimals when the ratio is not a clean small fraction.
+  if (rw > 20 || rh > 20) {
+    const ratio = width / height;
+    return `${ratio.toFixed(2)}:1`;
+  }
+  return `${rw}:${rh}`;
+}
+
+/** Preview canvas dimensions that match the project aspect ratio, scaled to fit the UI. */
+export function previewDimensions(width: number, height: number): { width: number; height: number } {
+  const maxW = 540;
+  const maxH = 960;
+  const ratio = width / height;
+  if (ratio >= 1) {
+    // Landscape / square: width is the constraint.
+    const w = Math.min(maxW, maxH * ratio);
+    return { width: Math.round(w), height: Math.round(w / ratio) };
+  }
+  // Portrait: height is the constraint.
+  const h = Math.min(maxH, maxW / ratio);
+  return { width: Math.round(h * ratio), height: Math.round(h) };
+}
 
 /** Read a type-specific value with its default. */
 export function textValue<K extends keyof typeof TYPE_DEFAULTS.text>(layer: Layer, key: K): (typeof TYPE_DEFAULTS.text)[K] {

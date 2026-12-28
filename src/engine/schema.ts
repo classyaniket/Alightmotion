@@ -207,19 +207,19 @@ export const LayerSchema = LayerObjectSchema.superRefine((layer, ctx) => {
 
 export const CanvasSchema = z
   .object({
-    width: z.number().int().min(180).max(2160).default(1080),
-    height: z.number().int().min(320).max(3840).default(1920),
+    width: z.number().int().min(180).max(3840).default(1080),
+    height: z.number().int().min(180).max(3840).default(1920),
     fps: z.union([z.literal(24), z.literal(30), z.literal(60)]).default(30),
     duration: UnitNumber(MIN_DURATION, MAX_DURATION).default(15),
     background: ColorSchema.default('#07080d'),
   })
   .strict()
   .superRefine((canvas, ctx) => {
-    if (Math.abs(canvas.width / canvas.height - 9 / 16) > 0.012) {
+    if (canvas.width <= 0 || canvas.height <= 0) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['width'],
-        message: 'Canvas must be portrait 9:16 (for example 1080x1920).',
+        message: 'Canvas width and height must be positive.',
       });
     }
   });

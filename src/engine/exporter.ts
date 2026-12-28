@@ -668,7 +668,7 @@ export async function exportProject(
   onProgress({ phase: 'prepare', progress: 0.01, message: 'Loading media…' });
 
   if (width !== EXPORT_WIDTH || height !== EXPORT_HEIGHT) {
-    warnings.push(`Export size is ${width}x${height}. Kine is tuned for 1080x1920.`);
+    warnings.push(`Exporting at ${width}x${height}, matching the project layout.`);
   }
   const missingMedia = project.timeline.filter(
     (l) => (l.type === 'video' || l.type === 'image') && !l.src,

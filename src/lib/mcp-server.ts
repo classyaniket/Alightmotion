@@ -12,6 +12,7 @@ import {
   removeEffect,
   removeKeyframe,
   removeLayer,
+  setCanvasAspect,
   setEasing,
   setEffectParam,
   updateLayer,
@@ -19,7 +20,7 @@ import {
 } from '@/engine/operations';
 import { buildEditFromPlan, EditPlanSchema } from '@/engine/plan';
 import { applyPreset, listPresets, presetSummary } from '@/engine/presets';
-import { buildCapabilities, LIMITS } from '@/engine/registry';
+import { ASPECT_RATIO_PRESETS, buildCapabilities, LIMITS } from '@/engine/registry';
 import { ColorSchema, EasingSchema, IdSchema, KeyframeValueSchema, LayerTypeSchema } from '@/engine/schema';
 import { normalizeProject, summarizeProject, validateProject } from '@/engine/validate';
 
@@ -247,6 +248,29 @@ export function createKineMcpServer(origin: string): McpServer {
         const next = updateLayer(normalizeProject(project), layerId, patch);
         const layer = next.timeline.find((l) => l.id === layerId);
         return jsonResult({ ok: true, project: next, layerId, layerName: layer?.name, summary: summarizeProject(next) });
+      } catch (err) {
+        return errorResult(err);
+      }
+    },
+  );
+
+  server.registerTool(
+    'set_canvas_aspect',
+    {
+      title: 'Set canvas aspect ratio',
+      description:
+        'Change the project canvas to a preset layout. Layers and effects rescale to the new canvas. Presets: ' +
+        ASPECT_RATIO_PRESETS.map((p) => `${p.id} (${p.ratio}, ${p.width}x${p.height})`).join(', ') +
+        '. Pass the full project and get the new project back.',
+      inputSchema: {
+        project: PROJECT_FIELD,
+        presetId: z.string().describe('One of the preset ids listed above, e.g. "square" or "landscape".'),
+      },
+    },
+    async ({ project, presetId }) => {
+      try {
+        const next = setCanvasAspect(normalizeProject(project), presetId);
+        return jsonResult({ ok: true, project: next, presetId, summary: summarizeProject(next) });
       } catch (err) {
         return errorResult(err);
       }

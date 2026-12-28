@@ -4,6 +4,7 @@ import { LoaderCircle, Maximize2, Minimize2, Pause, Play, Repeat, SkipBack } fro
 import { useRef, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { layerNumberAt } from '@/engine/keyframes';
 import { clamp } from '@/engine/utils';
+import { previewDimensions } from '@/engine/registry';
 import { formatNumber } from './Fields';
 import { useEditor } from './EditorContext';
 
@@ -210,10 +211,12 @@ export function PreviewStage() {
 
   const interactive = Boolean(selectedLayer && !selectedLayer.locked && selectedLayer.visible);
 
+  const aspectStyle = { aspectRatio: `${project.canvas.width} / ${project.canvas.height}` } as CSSProperties;
+
   return (
     <div ref={ed.previewShellRef} className={`preview-shell ${fullscreen ? 'is-fullscreen' : ''}`}>
       <div className="preview-stage">
-        <div className="preview-canvas-wrap">
+        <div className="preview-canvas-wrap" style={aspectStyle}>
           <canvas
             ref={ed.previewCanvasRef}
             className={`preview-canvas ${interactive ? 'is-interactive' : ''}`}

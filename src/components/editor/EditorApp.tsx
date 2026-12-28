@@ -16,6 +16,7 @@ import {
   removeKeyframe,
   removeLayer,
   reorderLayer,
+  setCanvasAspect,
   setEasing,
   setEffectParam,
   setLayerPropAt,
@@ -31,7 +32,7 @@ import {
   snapToNearestBeat,
 } from '@/engine/keyframes';
 import { applyPreset, PRESET_MAP } from '@/engine/presets';
-import { EFFECT_MAP, LIMITS, TYPE_DEFAULTS } from '@/engine/registry';
+import { EFFECT_MAP, LIMITS, TYPE_DEFAULTS, aspectRatioLabel, previewDimensions } from '@/engine/registry';
 import { Renderer } from '@/engine/renderer';
 import {
   MIN_LAYER_DURATION,
@@ -422,6 +423,13 @@ function EditorWorkspace({
       setRenderer((cur) => (cur === instance ? null : cur));
     };
   }, [media]);
+
+  // Keep the preview renderer output dimensions matching the project aspect ratio.
+  useEffect(() => {
+    if (!renderer) return;
+    const { width, height } = previewDimensions(project.canvas.width, project.canvas.height);
+    renderer.resize(width, height);
+  }, [renderer, project.canvas.width, project.canvas.height]);
 
   // Draw the current frame. Skip while export uses the same media elements.
   useEffect(() => {
@@ -1001,6 +1009,13 @@ function EditorWorkspace({
     [applyProject, notify, setSelected, setTab],
   );
 
+  const onSetCanvasAspect = useCallback(
+    (presetId: string) => {
+      run((curr) => setCanvasAspect(curr, presetId), `Switched to ${presetId} layout.`);
+    },
+    [run],
+  );
+
   const onImportFile = useCallback(
     async (file: File, kind: 'video' | 'image' | 'audio', replaceLayerId?: string) => {
       if (busyRef.current) return;
@@ -1283,6 +1298,9 @@ function EditorWorkspace({
     onAddLayer: (type) => {
       void onAddLayer(type);
     },
+    onSetCanvasAspect: (presetId) => {
+      void onSetCanvasAspect(presetId);
+    },
     onImportFile: (file, kind, replaceLayerId) => {
       void onImportFile(file, kind, replaceLayerId);
     },
@@ -1339,7 +1357,9 @@ function EditorWorkspace({
               {saveState === 'saving' ? <LoaderCircle size={11} className="spin" /> : null}
               {saveLabel}
             </span>
-            <span className="chip chip-ratio">9:16</span>
+            <span className="chip chip-ratio">
+              {aspectRatioLabel(project.canvas.width, project.canvas.height)} · {project.canvas.width}×{project.canvas.height}
+            </span>
           </div>
         </header>
 

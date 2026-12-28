@@ -1,6 +1,7 @@
 import { mediaTimeAt } from './evaluate';
 import { effectKey, parseEffectKey, removeKeyframeAt, sampleKeyframes, upsertKeyframe, findKeyframeAt } from './keyframes';
 import {
+  ASPECT_RATIO_PRESETS,
   EFFECT_MAP,
   LAYER_PROPS,
   LIMITS,
@@ -208,6 +209,37 @@ export function addLayer(project: Project, input: CreateLayerInput): { project: 
 /** Validate and normalize a changed project. Throws a readable error when invalid. */
 export function commitProject(project: Project): Project {
   return finalizeProject(project);
+}
+
+/** Change the canvas to a preset aspect ratio, rescaling layer positions to fit. */
+export function setCanvasAspect(project: Project, presetId: string): Project {
+  const preset = ASPECT_RATIO_PRESETS.find((p) => p.id === presetId);
+  if (!preset) {
+    throw new Error(`Unknown aspect ratio preset "${presetId}".`);
+  }
+  return setCanvas(project, preset.width, preset.height);
+}
+
+/** Change the canvas to a custom size, remapping layer coordinates by the scale between old and new. */
+export function setCanvas(project: Project, width: number, height: number): Project {
+  const w = Math.max(180, Math.round(width));
+  const h = Math.max(180, Math.round(height));
+  const oldW = project.canvas.width;
+  const oldH = project.canvas.height;
+  // Scale layer x/y offsets so layers stay roughly in the same relative place.
+  const sx = oldW > 0 ? w / oldW : 1;
+  const sy = oldH > 0 ? h / oldH : 1;
+  const remap = (v: number): number => Math.round(v);
+  const timeline = project.timeline.map((layer) => ({
+    ...layer,
+    x: remap(layer.x * sx),
+    y: remap(layer.y * sy),
+  }));
+  return finalizeProject({
+    ...project,
+    canvas: { ...project.canvas, width: w, height: h },
+    timeline,
+  });
 }
 
 /** Low-level layer edit for presets and the UI. Runs full validation.

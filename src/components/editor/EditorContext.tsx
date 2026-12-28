@@ -50,6 +50,7 @@ export interface EditorContextValue {
   onTimingChange: (layerId: string, start: number, end: number) => void;
   onTrimLayer: (layerId: string, patch: { start?: number; end?: number; trimStart?: number }) => void;
   onAddLayer: (type: 'text' | 'shape' | 'solid' | 'audio') => void;
+  onSetCanvasAspect: (presetId: string) => void;
   onImportFile: (file: File, kind: 'video' | 'image' | 'audio', replaceLayerId?: string) => void;
   onFindBeats: (layerId: string) => void;
   onCopyForClaude: () => void;

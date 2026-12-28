@@ -67,14 +67,30 @@ describe('validateProject', () => {
     expect(project.timeline[0].keyframes).toEqual({});
   });
 
-  it('rejects a canvas that is not 9:16', () => {
+  it('accepts canvases at any aspect ratio', () => {
+    const { project } = sampleProject();
+    const wide = clone(project);
+    wide.canvas.width = 1920;
+    wide.canvas.height = 1080;
+    const wideResult = validateProject(wide);
+    expect(wideResult.valid).toBe(true);
+    expect(wideResult.project!.canvas.width).toBe(1920);
+    expect(wideResult.project!.canvas.height).toBe(1080);
+
+    const square = clone(project);
+    square.canvas.width = 1080;
+    square.canvas.height = 1080;
+    expect(validateProject(square).valid).toBe(true);
+  });
+
+  it('rejects a canvas with non-positive dimensions', () => {
     const { project } = sampleProject();
     const bad = clone(project);
-    bad.canvas.width = 1000;
+    bad.canvas.width = 0;
     const result = validateProject(bad);
     expect(result.valid).toBe(false);
     expect(result.project).toBeNull();
-    expect(result.errors.some((e) => /9:16/.test(e.message))).toBe(true);
+    expect(result.errors.length).toBeGreaterThan(0);
   });
 
   it('rejects a layer that ends before it starts', () => {

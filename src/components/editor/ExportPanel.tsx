@@ -3,8 +3,6 @@
 import { AlertTriangle, Check, Copy, Download, Film, LoaderCircle, Share2, Upload, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  EXPORT_HEIGHT,
-  EXPORT_WIDTH,
   detectExportSupport,
   exportProject,
   type ExportContext,
@@ -12,6 +10,7 @@ import {
   type ExportResult,
   type ExportSupport,
 } from '@/engine/exporter';
+import { aspectRatioLabel } from '@/engine/registry';
 import { formatNumber } from './Fields';
 import { useEditor } from './EditorContext';
 import { downloadBlob, downloadText, formatBytes, sanitizeFilename, shortDuration } from '@/lib/client-utils';
@@ -112,8 +111,8 @@ export function ExportPanel() {
         {
           fps,
           format,
-          width: EXPORT_WIDTH,
-          height: EXPORT_HEIGHT,
+          width: project.canvas.width,
+          height: project.canvas.height,
           signal: controller.signal,
           onProgress: (p) => setProgress({ progress: p.progress, message: p.message }),
         },
@@ -168,7 +167,9 @@ export function ExportPanel() {
       <div className="export-summary">
         <div>
           <span className="eyebrow">Render video</span>
-          <h3>1080 × 1920 · 9:16</h3>
+          <h3>
+            {project.canvas.width} × {project.canvas.height} · {aspectRatioLabel(project.canvas.width, project.canvas.height)}
+          </h3>
           <p>
             {shortDuration(project.canvas.duration)} · {project.timeline.length} layer{project.timeline.length === 1 ? '' : 's'} ·{' '}
             {project.timeline.reduce((n, l) => n + l.effects.length, 0)} effects
